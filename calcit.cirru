@@ -396,7 +396,7 @@
               if (struct? raw) (&struct:to-map raw) raw
               , 'Store
           :examples $ []
-          :schema $ quote $ Fn Input (-> Store) (:generics Input)
+          :schema $ quote $ Fn Input (-> Store) (:generics Input) (:open :decode)
         'store $ %{} 'CodeEntry (:doc |)
           :code $ quote $ def store
             Store :states ({}) :content "|this and that to search" :query "|that search"
