@@ -77,7 +77,7 @@
                   , None
           :examples $ []
           :schema $ quote $ Fn (reel.typed/State fuzzy-filter.schema/Op fuzzy-filter.schema/Store)
-            Fn reel.typed/Control (-> Unit) (:features :state)
+            Fn reel.typed/Control (-> Unit) (:features :io :state)
             -> respo.schema/Component
             :features :state
       :ns $ %{} 'NsEntry (:doc |)
@@ -291,10 +291,11 @@
         '*reel $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defref *reel (schema/new-reel schema/store)
           :examples $ []
-          :schema $ quote $ Ref (typed/State schema/Op schema/Store) (:open :cache)
+          :schema $ quote $ Ref (typed/State schema/Op schema/Store)
         'dispatch! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn dispatch! (op)
             reset! *reel $ typed/record-op updater @*reel op (generate-id!) (unix-time-ms)
+            render-app!
             , &unit
           :examples $ []
           :schema $ quote $ Fn schema/Op (-> Unit) (:features :io :js-ffi :state)
@@ -303,7 +304,6 @@
             println "|Running mode:" $ if config/dev? |dev |release
             if config/dev? $ calcit.js/load-console-formatter!
             render-app!
-            add-watch! *reel :changes $ fn (r p) (render-app!)
             listen-devtools! |a on-control!
             match
               js-ffi.browser/storage-get $ .unwrap $ calcit.core/get config/site :storage
@@ -328,9 +328,10 @@
         'on-control! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn on-control! (control)
             reset! *reel $ typed/apply-control updater @*reel control
+            render-app!
             , &unit
           :examples $ []
-          :schema $ quote $ Fn typed/Control (-> Unit) (:features :js-ffi :state)
+          :schema $ quote $ Fn typed/Control (-> Unit) (:features :io :js-ffi :state)
         'persist-storage! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn persist-storage! ()
             js-ffi.browser/storage-set!
@@ -343,9 +344,9 @@
         'reload! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn reload! ()
             if (js-nullish? build-errors)
-              do (remove-watch! *reel :changes) (clear-cache!)
-                add-watch! *reel :changes $ fn (reel prev) (render-app!)
+              do (clear-cache!)
                 reset! *reel $ typed/refresh updater @*reel schema/store
+                render-app!
                 (js-cast hud! (Fn String String (-> Unit)))
                   , |ok~ |Ok
               (js-cast hud! (Fn String JsObject (-> Unit)))
