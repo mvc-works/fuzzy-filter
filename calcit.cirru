@@ -291,7 +291,7 @@
         '*reel $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defref *reel (schema/new-reel schema/store)
           :examples $ []
-          :schema $ quote $ Ref (typed/State schema/Op schema/Store)
+          :schema $ quote $ Ref (typed/State schema/Op schema/Store) (:open :cache)
         'dispatch! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn dispatch! (op)
             reset! *reel $ typed/record-op updater @*reel op (generate-id!) (unix-time-ms)
@@ -309,7 +309,10 @@
               js-ffi.browser/storage-get $ .unwrap $ calcit.core/get config/site :storage
               (:none) &unit
               (:some raw)
-                dispatch! $ schema/Op :hydrate-storage $ schema/normalize-store (parse-cirru-edn raw)
+                match (try-parse-cirru-edn-as raw schema/PersistedStore)
+                  (:ok hydrated)
+                    dispatch! $ schema/Op :hydrate-storage $ schema/Store :states ({}) :content (:content hydrated) :query (:query hydrated)
+                  (:err _msg) &unit
             js-ffi.browser/add-event-listener! |beforeunload $ fn (event) (persist-storage!)
             js-ffi.browser/set-interval! persist-storage! $ * 1000 60
             println "|App started."
@@ -332,7 +335,9 @@
           :code $ quote $ defn persist-storage! ()
             js-ffi.browser/storage-set!
               .unwrap $ calcit.core/get config/site :storage
-              format-cirru-edn $ &struct:to-map $ :store @*reel
+              let
+                  store $ :store @*reel
+                format-cirru-edn $ schema/PersistedStore :states ({}) :content (:content store) :query $ :query store
           :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :js-ffi :state)
         'reload! $ %{} 'CodeEntry (:doc |)
@@ -341,8 +346,10 @@
               do (remove-watch! *reel :changes) (clear-cache!)
                 add-watch! *reel :changes $ fn (reel prev) (render-app!)
                 reset! *reel $ typed/refresh updater @*reel schema/store
-                hud! |ok~ |Ok
-              hud! |error build-errors
+                (js-cast hud! (Fn String String (-> Unit)))
+                  , |ok~ |Ok
+              (js-cast hud! (Fn String JsObject (-> Unit)))
+                , |error build-errors
             , &unit
           :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
@@ -376,6 +383,13 @@
           :code $ quote $ defenum Op (:content String) (:query String) (:hydrate-storage fuzzy-filter.schema/Store)
           :examples $ []
           :schema $ quote EnumDef
+        'PersistedStore $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defstruct PersistedStore
+            :states $ Map respo.schema/CoordKey EdnValue
+            :content String
+            :query String
+          :examples $ []
+          :schema $ quote StructDef
         'Store $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defstruct Store (:states respo.schema/States) (:content String) (:query String)
           :examples $ []
@@ -392,11 +406,32 @@
             -> $ typed/State Op Store
         'normalize-store $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn normalize-store (raw)
-            decode-map-as
-              if (struct? raw) (&struct:to-map raw) raw
-              , 'Store
+            let
+                fields $ match (try-struct->map raw)
+                  (:some m) m
+                  (:none)
+                    decode-map-as raw $ Map Tag Dynamic
+              Store :states
+                match (get fields :states)
+                  (:some raw-states)
+                    filter-map-kv
+                      decode-map-as raw-states $ Map Dynamic Dynamic
+                      fn (k v)
+                        hint-fn $ Fn Dynamic Dynamic
+                          -> $ MapEntryDecision respo.schema/StateValue respo.schema/StateValue
+                          :features :erased-cache :js-ffi
+                          :open :decode
+                        MapEntryDecision :keep (respo.schema/state-value k) (respo.schema/state-value v)
+                  (:none) ({})
+                , :content
+                  decode-map-as
+                    .unwrap-or (get fields :content) |
+                    quote String
+                  , :query $ decode-map-as
+                    .unwrap-or (get fields :query) |
+                    quote String
           :examples $ []
-          :schema $ quote $ Fn Input (-> Store) (:generics Input) (:open :decode)
+          :schema $ quote $ Fn Input (-> Store) (:generics Input) (:features :erased-cache :js-ffi) (:open :decode)
         'store $ %{} 'CodeEntry (:doc |)
           :code $ quote $ def store
             Store :states ({}) :content "|this and that to search" :query "|that search"
@@ -404,7 +439,7 @@
           :schema $ quote Store
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns fuzzy-filter.schema
-          :require $ reel.typed :as typed
+          :require (reel.typed :as typed) (respo.schema :as respo.schema)
     'fuzzy-filter.updater $ %{} 'FileEntry
       :defs $ {} $ 'updater
         %{} 'CodeEntry (:doc |)
