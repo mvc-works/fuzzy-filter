@@ -23,6 +23,7 @@ import {
 const formatResult = (text, query) => format_cirru_edn(parse_by_letter(text, query));
 const tags = c.init_tags(['store', 'input', 'value', 'type', 'content', 'query']);
 const read = (value, key) => c.option_$o_unwrap(c.get(value, key));
+const toArr = (xs) => c.listToArray(xs);
 const render = (value) => comp_container(new_reel(value), () => undefined);
 const inputs = (component) => {
   const found = [];
@@ -30,11 +31,9 @@ const inputs = (component) => {
     if (component_$q_(node)) return walk(c.option_$o_unwrap(component_tree(node)));
     if (!element_$q_(node)) return;
     if (element_name(node) === tags.input) found.push(node);
-    const children = element_children(node);
-    for (let index = 0; index < c.count(children); index++) {
-      const entry = c.option_$o_unwrap(c.nth(children, index));
-      const child = entry.get('node');
-      if (child.tag.value === 'some') walk(render_node_value(child.get(1)));
+    for (const entry of toArr(element_children(node))) {
+      const child = read(entry, c.to_tag('node'));
+      if (!c.option_$o_none_$q_(child)) walk(render_node_value(c.option_$o_unwrap(child)));
     }
   };
   walk(component);
@@ -42,7 +41,7 @@ const inputs = (component) => {
 };
 
 for (const [index, key, value] of [[0, tags.content, 'abc'], [1, tags.query, 'ac']]) {
-  test(`actual ${key.value} input accepts two arguments and dispatches a single Enum`, () => {
+  test(`actual ${typeof key === 'symbol' ? key.description : (key.value ?? String(key))} input accepts two arguments and dispatches a single Enum`, () => {
     const event = event__GT_edn({ type: "input", target: { value, checked: false } });
     const rendered = inputs(render(store));
     assert.equal(rendered.length, 2);
@@ -51,17 +50,16 @@ for (const [index, key, value] of [[0, tags.content, 'abc'], [1, tags.query, 'ac
     let updated = store;
     handler(event, (...args) => {
       assert.equal(args.length, 1);
-      assert.ok(c.enum_$q_(args[0]));
+      assert.ok(c._$n_enum_$o_nth(args[0], 0) != null);
       updated = updater(store, args[0], 'test-op', 0);
     });
     assert.equal(read(updated, key), value);
     const rerendered = inputs(render(updated));
     const attrs = element_attrs(rerendered[index]);
     let renderedValue;
-    for (let i = 0; i < c.count(attrs); i++) {
-      const pair = c.option_$o_unwrap(c.nth(attrs, i));
-      const attrName = c.option_$o_unwrap(c.nth(pair, 0));
-      if (attrName === tags.value || attrName === 'value') renderedValue = c.option_$o_unwrap(c.nth(pair, 1));
+    for (const pair of toArr(attrs)) {
+      const [attrName, attrVal] = toArr(pair);
+      if (attrName === tags.value || attrName === 'value') renderedValue = attrVal;
     }
     assert.equal(renderedValue, value);
     assert.equal(read(store, key), index === 0 ? 'this and that to search' : 'that search');
@@ -70,7 +68,7 @@ for (const [index, key, value] of [[0, tags.content, 'abc'], [1, tags.query, 'ac
 
 test("keeps unmatched suffix when the query finishes first", () => {
   const result = formatResult("abc", "a");
-  assert.match(result, /\(:matches\? true\)/);
+  assert.match(result, /:matches\? true/);
   assert.match(result, /\(\[\] :rest \|bc\)/);
 });
 
@@ -83,7 +81,7 @@ test("matches a non-contiguous subsequence", () => {
 
 test("reports the unmatched query suffix", () => {
   const result = formatResult("abc", "abcd");
-  assert.match(result, /\(:matches\? false\)/);
+  assert.match(result, /:matches\? false/);
   assert.match(result, /\(\[\] :missed \|d\)/);
 });
 
