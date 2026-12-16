@@ -199,14 +199,14 @@
                 match
                   calcit.core/get (parse-by-letter |abc |ac) :matches?
                   (:some value) value
-                  (:none) nil
+                  (:none) false
               :tags $ #{} :unit
             %{} 'TestEntry (:name |unmatched-query-suffix)
               :code $ quote $ assert= false
                 match
                   calcit.core/get (parse-by-letter |abc |abcd) :matches?
                   (:some value) value
-                  (:none) nil
+                  (:none) true
               :tags $ #{} :unit
         'parse-by-letter-iter $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn parse-by-letter-iter (acc xs ys)
