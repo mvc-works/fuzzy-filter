@@ -24,7 +24,7 @@
                   div ({})
                     input $ {} (:style ui/input) (:value content) (:placeholder |text)
                       :on-input $ fn (e d!)
-                        hint-fn $ Fn respo.schema/RespoEvent
+                        fn-type $ Fn respo.schema/RespoEvent
                           Fn fuzzy-filter.schema/Op $ -> Unit
                           -> Unit
                         d! $ fuzzy-filter.schema/Op :content $ decode-map-as (:value e) 'String
@@ -33,7 +33,7 @@
                   div ({})
                     input $ {} (:style ui/input) (:value query) (:placeholder |query)
                       :on-input $ fn (e d!)
-                        hint-fn $ Fn respo.schema/RespoEvent
+                        fn-type $ Fn respo.schema/RespoEvent
                           Fn fuzzy-filter.schema/Op $ -> Unit
                           -> Unit
                         d! $ fuzzy-filter.schema/Op :query $ decode-map-as (:value e) 'String
@@ -98,7 +98,7 @@
             keyed->
               {} $ :style $ {} (:display :inline-block)
               -> pieces $ map-indexed $ fn (idx chunk)
-                hint-fn $ Fn Number (Tuple Tag String) (-> respo.schema/ChildPair)
+                fn-type $ Fn Number (Tuple Tag String) (-> respo.schema/ChildPair)
                 let[] (kind text) chunk $ keyed-element idx $ span
                   {} (:inner-text text)
                     :style $ if (= :hit kind)
@@ -174,7 +174,7 @@
               {}
                 :matches? $ not $ any? pieces
                   fn (piece)
-                    hint-fn $ Fn (Tuple Tag String) (-> Bool)
+                    fn-type $ Fn (Tuple Tag String) (-> Bool)
                     let[] (kind _) piece $ = kind :missed
                 :chunks pieces
                 :text text
@@ -243,7 +243,7 @@
             let
                 result $ parse-by-word-iter ([]) text $ filter (split query "| ")
                   fn (x)
-                    hint-fn $ Fn String $ -> Bool
+                    fn-type $ Fn String $ -> Bool
                     not $ blank? x
               match-result text result
           :examples $ []
@@ -418,7 +418,7 @@
                     filter-map-kv
                       decode-map-as raw-states $ Map Dynamic Dynamic
                       fn (k v)
-                        hint-fn $ Fn Dynamic Dynamic
+                        fn-type $ Fn Dynamic Dynamic
                           -> $ MapEntryDecision respo.schema/StateValue respo.schema/StateValue
                           :features :erased-cache :js-ffi
                           :open :decode
