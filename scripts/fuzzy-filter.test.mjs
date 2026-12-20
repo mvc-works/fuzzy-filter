@@ -126,10 +126,23 @@ test("typed browser scheduling registers the expected callback", () => {
   let intervalCallback;
   try {
     globalThis.window = {
+      devicePixelRatio: 1,
+      document: {},
+      innerHeight: 600,
+      innerWidth: 800,
+      onbeforeunload: null,
       addEventListener(name, callback) {
         calls.push(name);
         callback({ type: name });
       },
+      matchMedia() {
+        return { matches: false };
+      },
+      open() {
+        return null;
+      },
+      postMessage() {},
+      removeEventListener() {},
     };
     globalThis.setInterval = (callback, delay) => {
       intervalCallback = callback;
