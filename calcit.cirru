@@ -77,7 +77,7 @@
           :schema $ quote $ Fn (reel.typed/State fuzzy-filter.schema/Op fuzzy-filter.schema/Store)
             Fn reel.typed/Control (-> Unit) (:features :io :state)
             -> respo.schema/Component
-            :features :state
+            :features :io :state
       :ns $ %{} 'NsEntry $ :code
         quote $ ns fuzzy-filter.comp.container $ :require
           respo-ui.core :refer $ hsl
@@ -105,6 +105,7 @@
             List $ Tuple Tag String
             Map Tag respo.schema/CssValue
             -> respo.schema/Component
+            :features :io :state
       :ns $ %{} 'NsEntry $ :code
         quote $ ns fuzzy-filter.comp.visual $ :require
           respo.core :refer $ defcomp keyed-> keyed-element span
